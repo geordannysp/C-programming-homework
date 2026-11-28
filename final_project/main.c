@@ -1,4 +1,6 @@
 
+
+
 # include <stdbool.h>
 # include <stdio.h>
 # include <stdlib.h>
@@ -6,74 +8,102 @@
 
 typedef struct
 {
-  
-  int	 maxNumberUrgencies;
-  int    maxNumberFlights;
-  int    maxNumberLocations;
 
   char **arrayLocations;
   int   *arrayFlightMinutes;
   int   *arrayUrgencies;
 
-  int	 numberUrgencies;
-  int    numberFlights;
-  int    numberLocations;
+  int numberCalls;
+  int maxNumberCalls;
+  int flightBudget;
 
 } Queque;
 
+typedef enum 
+{
+
+  EXIT,
+  SHOW_QUEQUE,
+  REPORT_CALL,
+  DISPATCH_DRONE,
+  INVALID_OPTION
+  
+} Option;
+
+
 // ask stuff
-char   *askLocation      ();
-int     askFlightMinutes ();
-int     askInt           ();
-int     askUrgencyLevel  ();
-size_t	askArraySize     ();
+char	*askLocation      ();
+int		 askFlightMinutes ();
+int		 askInt           ();
+Option	 askOption        ();
+int		 askQueque        (Queque*);
+int		 askUrgencyLevel  ();
+size_t	 askArraySize     ();
+
 
 // print stuff
-void    printFlights   (Queque*);
-void    printIntArray  (int*, int );
-void    printLocations (Queque*);
-void    printQueque    (Queque*);
-void    printUrgencies (Queque*);
+void    printQuequeMenu (Queque*);
+void    printQueque     (Queque*);
+void    printMenu       ();
 
 // allocate memory
-char**	allocateLocationsArray     (Queque*);
-int*	allocateFlightMinutesArray (Queque*);
-int*	allocateUrgenciesArray     (Queque*);
+char**	allocateLocationsArray     ();
+int*	allocateFlightMinutesArray ();
+int*	allocateUrgenciesArray     ();
 
-// multiple insert
-void    insertUrgencies     (Queque*);
-void    insertFlightMinutes (Queque*);
-void    insertLocations     (Queque*);
-
-// single insert
+// insert
+void    insertCall         (Queque*);
 void    insertUrgency      (Queque*);
 void    insertFlightMinute (Queque*);
 void    insertLocation     (Queque*);
 
+// delete
+void deleteCall (Queque*);
+
+
+// loop
+void app(Queque*);
+
+/*
+  TODO: create an app loop
+   Dispatch a drone (delete a specific call)
+ */
+
 int main()
 {
 
-  Queque currentQueque =
+
+  /* char *locations[] = {"MASS", "NY", "LA"}; */
+  /* int minutes[]     = {20, 30, 25}; */
+  /* int urgencies[]   = {2, 1, 3}; */
+
+  /* Queque test = */
+  /* { */
+  /*   .arrayFlightMinutes = minutes, */
+  /*   .arrayLocations     = locations, */
+  /*   .arrayUrgencies     = urgencies, */
+  /* .numberCalls		= 3, */
+  /* .maxNumberCalls		= 20 */
+  /* }; */
+
+  /* deleteCall(&test); */
+  /* printQueque(&test); */
+
+
+  Queque currentqueque =
 	{
 
-	  .maxNumberFlights   = 0,
-	  .maxNumberLocations = 0,
-	  .maxNumberUrgencies = 0,
-	  // when I did this and worked I was shock.
-
-	  .arrayFlightMinutes = allocateFlightMinutesArray(&currentQueque),
-	  .arrayLocations     = allocateLocationsArray(&currentQueque),
-	  .arrayUrgencies     = allocateUrgenciesArray(&currentQueque),
+    .arrayFlightMinutes = allocateFlightMinutesArray(),
+    .arrayLocations     = allocateLocationsArray(),
+    .arrayUrgencies     = allocateUrgenciesArray(),
 	  
-	  .numberFlights   = 0,
-	  .numberLocations = 0,
-	  .numberUrgencies = 0,
+    .numberCalls = 0,
+    .maxNumberCalls = 20,
+	.flightBudget = 15
+
 	};
 
-  insertUrgency(&currentQueque);
-  insertFlightMinute(&currentQueque);
-
-  printQueque(&currentQueque);
+  app(&currentqueque);
 
   return 0;
 }
@@ -85,7 +115,7 @@ size_t askArraySize ()
 
   while (!isValidSize)
 	{
-	  scanf(" %d", &size);
+	  scanf(" %ld", &size);
 	  if (size >= 1 && size <= 20)
 		{
 		  isValidSize = true;
@@ -100,106 +130,126 @@ size_t askArraySize ()
 }
 
 // allocate thing
-int* allocateFlightMinutesArray (Queque *q)
+int *allocateFlightMinutesArray ()
 {
 
-  puts("Insert max number of flights you want to have on the current queque");
-  size_t size  = askArraySize();
+  size_t size  = 20;
   int *flights = calloc(size, sizeof(int));
-  q->maxNumberFlights = size;
 
   return flights;
 }
 
-char** allocateLocationsArray (Queque *q)
+char **allocateLocationsArray ()
 {
 
-  puts("Insert the max number of locations for the current queque");
-  size_t size = askArraySize();
-  char** arrayLocations    = calloc(size, sizeof(char));
-  
-  q->maxNumberLocations = size;
+  size_t size = 21;
+  char **arrayLocations = calloc(size, sizeof(char));
 
   return arrayLocations;
 }
 
-int* allocateUrgenciesArray (Queque *q)
+int* allocateUrgenciesArray ()
 {
   
-  puts("Insert the max number for the current queque");
-  size_t size = askArraySize();
-  int *arrayUrgencies      = calloc(size, sizeof(int));
-
-  q->maxNumberUrgencies = size;
+  size_t size = 20;
+  int *arrayUrgencies = calloc(size, sizeof(int));
 
   return arrayUrgencies;
 }
 
 // insert
-void insertUrgencies(Queque *q)
+void insertCall(Queque *q)
 {
-
-
-  printf("The current ammount urgencies is: %d\n", q->numberUrgencies);
-
-  puts("How many urgencies you want to add on the queqe?");
-
-  int urgencies = askInt();
-
-  for(int i = 1; i <= urgencies; i++)
-	{
-	  puts("What is the level of this urgency?");
-	  q->arrayUrgencies[q->numberUrgencies] = askUrgencyLevel();
-	  q->numberUrgencies++;
-	  printUrgencies(q);
-	}
-}
-
-void insertFlightMinutes(Queque *q)
-{
-
-  puts("How many flight you want to add on the queqe?");
-  printf("The current ammount flights is: %d\n", q->numberFlights);
-
-  int flights = askInt();
   
-  for(int i = 1; i <= flights; i++)
+  if (q->numberCalls == q->maxNumberCalls)
 	{
-	  puts("How long will this flight take?");
-	  q->arrayUrgencies[q->numberFlights] = askFlightMinutes();
-	  q->numberFlights++;
-	  printFlights(q);
+	  puts("This queque is full");
+	  return;
 	}
+  
+  insertLocation(q);
+  insertFlightMinute(q);
+  insertUrgency(q);
+
+  q->numberCalls++;
 }
+
 
 void insertUrgency(Queque *q)
 {
 
-  puts("What is the level of this urgency");
-  q->arrayUrgencies[q->numberUrgencies] = askUrgencyLevel();
-  q->numberUrgencies++;
-  printIntArray(q->arrayUrgencies, q->numberUrgencies);
+  puts("What is the level of urgency of this call? [1,3]");
+  q->arrayUrgencies[q->numberCalls] = askUrgencyLevel();
 }
 
 void insertFlightMinute(Queque *q)
 {
   
-  puts("How long will this flight take?");
-  q->arrayFlightMinutes[q->numberFlights] = askFlightMinutes();
-  q->numberFlights++
-  printIntArray(q->arrayFlightMinutes, q->numberFlights);
+  puts("How long will it take in minutes to go to this call?");
+  q->arrayFlightMinutes[q->numberCalls] = askFlightMinutes();
 }
 
 void insertLocation(Queque *q)
 {
 
-  q->arrayLocations[q->numberLocations] = askLocation();
-  printLocations(q);
-  q->numberLocations++;
+  puts("What is the location of this call?");
+  q->arrayLocations[q->numberCalls] = askLocation();
 }
 
+// delete
+void deleteCall(Queque *q)
+{
+
+  int quequeId    = askQueque(q);
+  int quequeIndex = quequeId -1;
+  
+  if (q->flightBudget >= q->arrayFlightMinutes[quequeIndex])
+	{
+	  for (int i = quequeIndex; i < q->numberCalls; i++)
+		{
+		  q->arrayLocations[i]     = q->arrayLocations[i + 1];
+		  q->arrayUrgencies[i]     = q->arrayUrgencies[i + 1];
+		  q->arrayFlightMinutes[i] = q->arrayFlightMinutes[i + 1];
+		}
+
+	  q->numberCalls--;
+	}
+  else
+	{
+	  puts("There is not buget for this call");
+	  printf("flight burget :%d\n", q->flightBudget);
+	  printf("flight time required by this call: %d", q->arrayFlightMinutes[quequeIndex]);
+
+	}
+
+}
 
 // ask
+Option askOption() 
+{
+  int option;
+  printMenu();
+
+  scanf(" %d", &option);
+
+  switch (option)
+	{
+	case 0:
+	  return EXIT;
+	case 1:
+	  return SHOW_QUEQUE;
+	case 2:
+	  return REPORT_CALL;
+	case 3:
+	  return DISPATCH_DRONE;
+	default:
+	  puts("Invalid option");
+	}
+
+  return INVALID_OPTION;
+  
+}
+
 int askUrgencyLevel()
 {
 
@@ -250,90 +300,130 @@ int askFlightMinutes ()
 char *askLocation()
 {
 
-  bool isValidLocation = false;
   char *location = calloc(21, sizeof(char));
+  // forgeting about error handling
 
-  while (!isValidLocation)
-	{
+  scanf(" %s", location);
 
-	  scanf("%20s", &location);
-	  int locationStringLength = strlen(location);
 
-	  if (locationStringLength >= 1 && locationStringLength <= 20)
-		{
-		  isValidLocation = true;
-		}
-	  else
-		{
-		  puts("Invalid location name. Too large/small");
-		}
-	}
   return location;
 }
 
 int askInt()
 {
+
   int number = 0;
 
   scanf(" %d", &number);
   return number;
 }
 
+int askQueque (Queque *q)
+{
+
+  printQuequeMenu(q);
+
+  int quequeIndex = askInt();
+
+  if (quequeIndex >= 1 && quequeIndex <= q->numberCalls +1)
+	{
+	  return quequeIndex;
+	}
+  return -1;
+
+}
+
 // print
+void printQuequeMenu (Queque *q)
+{
+
+  if (q == NULL)
+	{
+	  puts("no queque to print.");
+	  return;
+	}
+  else if (q->numberCalls == 0 )
+	{
+	  puts("no queque to print.");
+	  return;
+	}
+
+  printf("|------------------------------------------|\n");
+  printf("|%-8s| %-21s |%-8s |%-8s|\n", "ID",  "Location", "Minutes", "Urgency");
+  printf("|------------------------------------------|\n");
+  for (int i = 0; i < q->numberCalls; i++ )
+	{
+	  printf("|%-8d|%-21s |%-8d |%-8d|\n", i+1, q->arrayLocations[i], q->arrayFlightMinutes[i], q->arrayUrgencies[i]);
+	}
+
+  printf("-------------------------------------------\n");
+  printf("Number of calls : %d\n", q->numberCalls);
+}
 
 void printQueque (Queque *q)
 {
-  printf("Number of flights   : %d\n", q->numberFlights);
-  printf("Number of urgencies : %d\n", q->numberUrgencies);
-  printf("Number of locations : %d\n", q->numberLocations);
 
-  printf("max number of flights   : %d\n", q->maxNumberFlights);
-  printf("max number of urgencies : %d\n", q->maxNumberUrgencies);
-  printf("max number of locations : %d\n", q->maxNumberLocations);
-
-}
-
-void printIntArray(int values[], int count)
-{
-  printf("\t{ ");
-  for (int i = 0; i <= count - 1; i++) {
-    if (i == count - 1)
-	  {
-		printf("%d", values[i]);
-	  }
-	else
-	  {
-		printf("%d, ", values[i]);
-	  }
-  }
-  printf(" }\n");
-}
-
-void printUrgencies (Queque * q)
-{
-  int* urgergenciesArray = q->arrayUrgencies;
-  int numberOfUrgencies = q->numberUrgencies;
-
-  puts("The current urgency levels are:");
-  printIntArray(urgergenciesArray, numberOfUrgencies);
-}
-
-void printFlights (Queque *q)
-{
-
-  int *flightsArray  = q->arrayUrgencies;
-  int numberOfFlight = q->numberFlights;
-
-  puts("The current flights are:");
-
-  printIntArray(flightsArray, numberOfFlight);
-
-}
-
-void printLocations(Queque *q)
-{
-  for (int i = 0; i <= q->numberLocations; i++)
+  if (q == NULL)
 	{
-	  printf("Location: %s", q->arrayLocations[i]);
+	  puts("no queque to print.");
+	  return;
 	}
+
+  printf("|------------------------------------------|\n");
+  printf("|%-21s |%-8s |%-8s|\n", "Location", "Minutes", "Urgency");
+  printf("|------------------------------------------|\n");
+  for (int i = 0; i < q->numberCalls; i++ )
+	{
+	  printf("|%-21s |%-8d |%-8d|\n", q->arrayLocations[i], q->arrayFlightMinutes[i], q->arrayUrgencies[i]);
+	}
+
+  printf("-------------------------------------------\n");
+  printf("Number of calls : %d\n", q->numberCalls);
+}
+
+void printMenu()
+{
+
+  printf("-------------------------------------------\n");
+  printf("Options\n");
+  printf("1: Show current Queque\n");
+  printf("2: Report a call\n");
+  printf("3: Dispatch drone\n");
+  printf("0: Quit\n");
+  printf("-------------------------------------------\n");
+}
+
+// loop
+void app(Queque *q)
+{
+  
+  int appShouldClose = false;
+
+  while  (!appShouldClose)
+	{
+	  Option userOption = askOption();
+
+	  switch (userOption)
+		{
+		case EXIT:
+		  appShouldClose = true;
+		  break;
+		case SHOW_QUEQUE:
+		  printQueque(q);
+		  break;
+		case REPORT_CALL:
+		  insertCall(q);
+		  break;
+		case DISPATCH_DRONE:
+		  deleteCall(q);
+		  break;
+		default:
+		  puts("invalid option");
+		}
+	}
+
+  free(q->arrayUrgencies);
+  free(q->arrayFlightMinutes);
+  free(q->arrayLocations);
+  // memory has been free
 }
